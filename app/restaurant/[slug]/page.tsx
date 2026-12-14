@@ -30,6 +30,23 @@ export async function generateStaticParams() {
     }));
 }
 
+// Hand-written titles for listings that rank on page one but get no clicks.
+// Each applies only while the listing keeps the halal status its copy claims.
+const META_OVERRIDES: Record<string, { halalStatus: string; title: string; summary: string; closing: string }> = {
+    'mary-brown-s-chicken-d915': {
+        halalStatus: 'community_listed',
+        title: "Mary Brown's Chicken on Main St, Vancouver | Halal Maps",
+        summary: "Mary Brown's Chicken at 6549 Main St, Vancouver, community-listed as halal.",
+        closing: 'Hours, phone and directions. Verify status in person.',
+    },
+    'mr-shawarma-vancouver-shawarma-and-cheesesteak-bur-77c5': {
+        halalStatus: 'certified',
+        title: 'Mr. Shawarma, Burrard St – Certified Halal in Vancouver',
+        summary: 'Certified halal (HIC Canada) shawarma, cheesesteak, burgers and falafel at 655 Burrard St, Vancouver.',
+        closing: 'Hours and directions.',
+    },
+};
+
 // Generate SEO Metadata dynamically
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
     const { slug } = await params;
@@ -46,8 +63,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     const neighborhood = cityMatch[1]?.trim() || 'Vancouver';
     const ratingStr = restaurant.rating ? ` · ${restaurant.rating}★ (${restaurant.reviews} reviews)` : '';
 
-    const title = `${restaurant.name} – Halal ${cuisine} in ${neighborhood} | Halal Maps`;
-    const description = `${restaurant.name} is a halal ${cuisine.toLowerCase()} restaurant in ${neighborhood}, BC${ratingStr}. View hours, location, and verified halal status on Halal Maps.`;
+    const override = META_OVERRIDES[slug]?.halalStatus === restaurant.halalStatus ? META_OVERRIDES[slug] : undefined;
+    const ratingSentence = restaurant.rating ? ` ${restaurant.rating}★ (${restaurant.reviews} reviews).` : '';
+
+    const title = override?.title ?? `${restaurant.name} – Halal ${cuisine} in ${neighborhood} | Halal Maps`;
+    const description = override
+        ? `${override.summary}${ratingSentence} ${override.closing}`
+        : `${restaurant.name} is a halal ${cuisine.toLowerCase()} restaurant in ${neighborhood}, BC${ratingStr}. View hours, location, and verified halal status on Halal Maps.`;
 
     return {
         title,
